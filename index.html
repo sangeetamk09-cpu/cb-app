@@ -214,3 +214,294 @@
 
       <div class="info-box">
         <h2>💾 Sync Permanently to GitHub</h2>
+        <p style="font-size:13px; color:#475569; margin-bottom:10px;">Items added above save immediately on your device. To publish them to all students on GitHub Pages, tap below to copy your updated data list:</p>
+        <button class="open-btn" style="width:100%; background:#334155;" onclick="exportData()">Copy Updated Data for index.html</button>
+        <textarea id="export-box" style="display:none; width:100%; height:110px; margin-top:10px; font-size:11px; padding:8px;"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdf-modal">
+    <div class="pdf-topbar">
+      <button class="back-btn" onclick="closePdf()">← Back</button>
+      <span id="pdf-title">Chapter PDF</span>
+      <span style="width:50px;"></span>
+    </div>
+    <iframe id="pdf-frame" src=""></iframe>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" onclick="switchTab('notes', this)">
+      <span class="nav-icon">📚</span>
+      <span>PDF Vault</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('quiz', this)">
+      <span class="nav-icon">⏱️</span>
+      <span>Quizzes</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('videos', this)">
+      <span class="nav-icon">▶️</span>
+      <span>Videos</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('admin', this)">
+      <span class="nav-icon">⚙️</span>
+      <span>Admin</span>
+    </button>
+  </nav>
+
+  <script>
+    const ADMIN_PIN = "1234";
+
+    const defaultNotes = [
+      { subject: "Physics", category: "KCET", title: "KCET Physics 60-Question Mock Test", pdfUrl: "pdfs/kcet_physics_mock1.pdf.pdf" },
+      { subject: "Physics", category: "Theory", title: "Ch 1: Electric Charges & Fields", pdfUrl: "pdfs/phy_ch1_theory.pdf" },
+      { subject: "Physics", category: "KCET", title: "Ch 1: Electrostatics KCET Shortcuts", pdfUrl: "pdfs/phy_ch1_kcet.pdf" },
+      { subject: "Physics", category: "NEET", title: "Ch 2: Capacitance NEET PYQs", pdfUrl: "pdfs/phy_ch2_neet.pdf" },
+      { subject: "Mathematics", category: "Theory", title: "Ch 1: Relations & Functions Notes", pdfUrl: "pdfs/math_ch1_theory.pdf" }
+    ];
+
+    const defaultQuizzes = [
+      {
+        topic: "Electrostatics KCET Drill",
+        question: "The SI unit of electric flux is:",
+        options: ["N·m²/C", "N/C", "V/m", "C/m²"],
+        answer: 0
+      },
+      {
+        topic: "Electrostatics KCET Drill",
+        question: "If the distance between two point charges is doubled, the electrostatic force between them becomes:",
+        options: ["Double", "Half", "One-fourth", "Four times"],
+        answer: 2
+      },
+      {
+        topic: "Electrostatics KCET Drill",
+        question: "The electric field inside a hollow charged spherical conductor is:",
+        options: ["Constant and non-zero", "Zero", "Proportional to radius", "Infinite"],
+        answer: 1
+      }
+    ];
+
+    let notesData = JSON.parse(localStorage.getItem('cb_notes')) || defaultNotes;
+    let quizData = JSON.parse(localStorage.getItem('cb_quizzes')) || defaultQuizzes;
+
+    let currentSubject = "Physics";
+    let currentCategory = "All";
+
+    function setSubject(subj, btn) {
+      currentSubject = subj;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderNotes();
+    }
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      renderNotes();
+    }
+
+    function renderNotes() {
+      const list = document.getElementById('chapter-list');
+      const query = document.getElementById('search-input').value.toLowerCase();
+      list.innerHTML = "";
+
+      const filtered = notesData.filter(item =>
+        item.subject === currentSubject &&
+        (currentCategory === "All" || item.category === currentCategory) &&
+        item.title.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        list.innerHTML = "<p style='text-align:center; color:#64748b; margin-top:24px;'>No PDFs found matching your filter.</p>";
+        return;
+      }
+
+      filtered.forEach(item => {
+        list.innerHTML += `
+          <div class="card">
+            <div class="card-info">
+              <h3>${item.title}</h3>
+              <span class="badge ${item.category}">${item.category}</span>
+            </div>
+            <button class="open-btn" onclick="openPdf('${item.title}', '${item.pdfUrl}')">Open PDF</button>
+          </div>
+        `;
+      });
+    }
+
+    let activeQuizQuestions = [];
+    let currentQIndex = 0;
+    let userAnswers = [];
+
+    function renderQuizMenu() {
+      const menu = document.getElementById('quiz-menu');
+      document.getElementById('quiz-player').style.display = 'none';
+      menu.style.display = 'block';
+
+      const topics = [...new Set(quizData.map(q => q.topic))];
+      menu.innerHTML = `<h2 style="margin:14px 0 10px; font-size:17px; color:#1e3a8a;">Practice Quizzes</h2>`;
+      topics.forEach(topic => {
+        const count = quizData.filter(q => q.topic === topic).length;
+        menu.innerHTML += `
+          <div class="card">
+            <div class="card-info">
+              <h3>${topic}</h3>
+              <span class="badge KCET">${count} Questions</span>
+            </div>
+            <button class="open-btn green-btn" onclick="startQuiz('${topic}')">Start Test</button>
+          </div>
+        `;
+      });
+    }
+
+    function startQuiz(topic) {
+      activeQuizQuestions = quizData.filter(q => q.topic === topic);
+      currentQIndex = 0;
+      userAnswers = new Array(activeQuizQuestions.length).fill(null);
+      document.getElementById('quiz-menu').style.display = 'none';
+      document.getElementById('quiz-player').style.display = 'block';
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const player = document.getElementById('quiz-player');
+      const q = activeQuizQuestions[currentQIndex];
+      let optsHtml = q.options.map((opt, idx) => `
+        <button class="quiz-option ${userAnswers[currentQIndex] === idx ? 'selected' : ''}" onclick="selectOption(${idx})">
+          ${String.fromCharCode(65 + idx)}. ${opt}
+        </button>
+      `).join('');
+
+      player.innerHTML = `
+        <div class="quiz-box">
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:10px;">
+            <span><b>${q.topic}</b></span>
+            <span>Question ${currentQIndex + 1} of ${activeQuizQuestions.length}</span>
+          </div>
+          <h3 style="font-size:16px; margin-bottom:12px; line-height:1.4;">${q.question}</h3>
+          ${optsHtml}
+          <div style="display:flex; justify-content:space-between; margin-top:16px;">
+            <button class="open-btn" style="background:#64748b;" onclick="renderQuizMenu()">Exit</button>
+            ${currentQIndex < activeQuizQuestions.length - 1
+              ? `<button class="open-btn" onclick="nextQuestion()">Next →</button>`
+              : `<button class="open-btn green-btn" onclick="submitQuiz()">Submit Quiz</button>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function selectOption(idx) {
+      userAnswers[currentQIndex] = idx;
+      renderQuestion();
+    }
+
+    function nextQuestion() {
+      currentQIndex++;
+      renderQuestion();
+    }
+
+    function submitQuiz() {
+      let score = 0;
+      let reviewHtml = "";
+      activeQuizQuestions.forEach((q, i) => {
+        const isCorrect = userAnswers[i] === q.answer;
+        if (isCorrect) score++;
+        reviewHtml += `
+          <div style="padding:10px; border-bottom:1px solid #e2e8f0; font-size:13px;">
+            <p><b>Q${i + 1}:</b> ${q.question}</p>
+            <p style="color:${isCorrect ? '#047857' : '#dc2626'}; margin-top:4px;">
+              Your Answer: ${userAnswers[i] !== null ? q.options[userAnswers[i]] : 'Not Answered'}
+              ${!isCorrect ? ` | <b>Correct: ${q.options[q.answer]}</b>` : ' ✓'}
+            </p>
+          </div>
+        `;
+      });
+
+      const pct = Math.round((score / activeQuizQuestions.length) * 100);
+      document.getElementById('quiz-player').innerHTML = `
+        <div class="quiz-box" style="text-align:center;">
+          <h2 style="color:#1e3a8a;">Test Completed!</h2>
+          <p style="font-size:28px; font-weight:800; color:#047857; margin:10px 0;">${score} / ${activeQuizQuestions.length} (${pct}%)</p>
+          <div style="text-align:left; margin:14px 0;">${reviewHtml}</div>
+          <button class="open-btn" onclick="renderQuizMenu()">Back to All Quizzes</button>
+        </div>
+      `;
+    }
+
+    function unlockAdmin() {
+      if (document.getElementById('admin-pin').value === ADMIN_PIN) {
+        document.getElementById('admin-lock').style.display = 'none';
+        document.getElementById('admin-panel').style.display = 'block';
+      } else {
+        alert("Incorrect PIN! Default PIN is 1234.");
+      }
+    }
+
+    function addPdfItem() {
+      const subject = document.getElementById('new-subject').value;
+      const category = document.getElementById('new-category').value;
+      const title = document.getElementById('new-title').value.trim();
+      const pdfUrl = document.getElementById('new-url').value.trim();
+      if (!title || !pdfUrl) return alert("Please enter both Title and PDF path.");
+
+      notesData.unshift({ subject, category, title, pdfUrl });
+      localStorage.setItem('cb_notes', JSON.stringify(notesData));
+      document.getElementById('new-title').value = "";
+      document.getElementById('new-url').value = "";
+      renderNotes();
+      alert("PDF added to CB! Switch to PDF Vault to view it.");
+    }
+
+    function addQuizQuestion() {
+      const topic = document.getElementById('q-topic').value.trim();
+      const question = document.getElementById('q-text').value.trim();
+      const options = [
+        document.getElementById('q-opt0').value.trim(),
+        document.getElementById('q-opt1').value.trim(),
+        document.getElementById('q-opt2').value.trim(),
+        document.getElementById('q-opt3').value.trim()
+      ];
+      const answer = parseInt(document.getElementById('q-ans').value);
+      if (!topic || !question || options.includes("")) return alert("Please fill all fields and options.");
+
+      quizData.push({ topic, question, options, answer });
+      localStorage.setItem('cb_quizzes', JSON.stringify(quizData));
+      ['q-text', 'q-opt0', 'q-opt1', 'q-opt2', 'q-opt3'].forEach(id => document.getElementById(id).value = "");
+      alert("Question added! Switch to Quizzes tab to test it.");
+    }
+
+    function exportData() {
+      const box = document.getElementById('export-box');
+      box.style.display = 'block';
+      box.value = `const defaultNotes = ${JSON.stringify(notesData, null, 2)};\n\nconst defaultQuizzes = ${JSON.stringify(quizData, null, 2)};`;
+      box.select();
+      document.execCommand('copy');
+      alert("Updated data copied! Paste it into index.html on GitHub to publish for all students.");
+    }
+
+    function openPdf(title, url) {
+      document.getElementById('pdf-title').innerText = title;
+      document.getElementById('pdf-frame').src = url;
+      document.getElementById('pdf-modal').style.display = 'flex';
+    }
+
+    function closePdf() {
+      document.getElementById('pdf-modal').style.display = 'none';
+      document.getElementById('pdf-frame').src = '';
+    }
+
+    function switchTab(tab, btn) {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('section-notes').style.display = tab === 'notes' ? 'block' : 'none';
+      document.getElementById('section-quiz').style.display = tab === 'quiz' ? 'block' : 'none';
+      document.getElementById('section-videos').style.display = tab === 'videos' ? 'block' : 'none';
+      document.getElementById('section-admin').style.display = tab === 'admin' ? 'block' : 'none';
+      if (tab === 'quiz') renderQuizMenu();
+    }
+
+    renderNotes();
+  </script>
+</body>
+</html>
