@@ -4,42 +4,50 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CB - Centum Blueprint</title>
-<link rel="manifest" href="manifest.json">
-<style>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon.png">
+  <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-    body { background: #f1f5f9; color: #1e293b; padding-bottom: 80px; }
+    body { background: #f1f5f9; color: #1e293b; padding-bottom: 85px; }
 
-    /* Header */
+    /* Harmony Header (Royal Blue, Emerald Green, Silver & White) */
     header {
       background: linear-gradient(135deg, #1e3a8a, #047857);
       color: white;
-      padding: 18px 16px;
-      text-align: center;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
       position: sticky;
       top: 0;
       z-index: 10;
       box-shadow: 0 4px 12px rgba(0,0,0,0.12);
     }
-    header h1 { font-size: 24px; letter-spacing: 1.5px; font-weight: 800; }
-    header p { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+    .logo-badge {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: linear-gradient(145deg, #e2e8f0, #ffffff);
+      color: #1e3a8a; font-weight: 900; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid #94a3b8; box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    header h1 { font-size: 22px; letter-spacing: 1.5px; font-weight: 800; line-height: 1.1; }
+    header p { font-size: 11px; opacity: 0.92; }
 
-    /* Search Bar */
+    /* Search & Filters */
     .search-box { max-width: 600px; margin: 14px auto 0; padding: 0 16px; }
-    .search-box input {
+    .search-box input, .admin-input, .admin-select {
       width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid #cbd5e1;
-      font-size: 14px; outline: none; background: white;
+      font-size: 14px; outline: none; background: white; margin-bottom: 10px;
     }
 
-    /* Subject Tabs */
-    .tabs { display: flex; justify-content: center; gap: 10px; margin: 14px 16px; }
+    .tabs { display: flex; justify-content: center; gap: 10px; margin: 12px 16px; }
     .tab-btn {
       flex: 1; max-width: 180px; padding: 11px; border: none; border-radius: 10px;
       font-weight: 700; font-size: 14px; cursor: pointer; background: #e2e8f0; color: #334155;
-      transition: 0.2s;
     }
     .tab-btn.active { background: #1e3a8a; color: white; box-shadow: 0 4px 10px rgba(30,58,138,0.25); }
 
-    /* Category Pills */
     .filters { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; padding: 0 16px; flex-wrap: wrap; }
     .filter-pill {
       padding: 6px 14px; border-radius: 20px; border: 1px solid #cbd5e1;
@@ -65,19 +73,31 @@
       background: #1e3a8a; color: white; border: none; padding: 9px 14px;
       border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
     }
+    .green-btn { background: #047857; }
 
-    /* Fullscreen In-App PDF Viewer */
+    /* Quiz Styling */
+    .quiz-box {
+      background: white; border-radius: 14px; padding: 18px; margin-top: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .quiz-option {
+      display: block; width: 100%; text-align: left; padding: 12px 14px; margin: 8px 0;
+      border: 1.5px solid #cbd5e1; border-radius: 10px; background: #f8fafc;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .quiz-option.selected { border-color: #1e3a8a; background: #dbeafe; color: #1e3a8a; }
+    .quiz-option.correct { border-color: #047857; background: #d1fae5; color: #065f46; }
+    .quiz-option.wrong { border-color: #dc2626; background: #fee2e2; color: #991b1b; }
+
+    /* PDF Reader Modal */
     #pdf-modal {
-      display: none; position: fixed; inset: 0; background: #0f172a; z-index: 100;
-      flex-direction: column;
+      display: none; position: fixed; inset: 0; background: #0f172a; z-index: 100; flex-direction: column;
     }
     .pdf-topbar {
-      background: #1e3a8a; color: white; padding: 12px 16px;
-      display: flex; align-items: center; justify-content: space-between;
+      background: #1e3a8a; color: white; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
     }
     .back-btn {
-      background: rgba(255,255,255,0.18); color: white; border: none;
-      padding: 7px 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
+      background: rgba(255,255,255,0.18); color: white; border: none; padding: 7px 12px; border-radius: 8px; font-weight: 600; cursor: pointer;
     }
     #pdf-title { font-size: 14px; font-weight: 600; margin-left: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #pdf-frame { flex: 1; width: 100%; border: none; background: white; }
@@ -85,36 +105,36 @@
     /* Bottom Navigation */
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: white;
-      border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around;
-      padding: 10px 0; z-index: 20;
+      border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 9px 0; z-index: 20;
     }
     .nav-item {
-      background: none; border: none; color: #64748b; font-size: 12px; font-weight: 600;
+      background: none; border: none; color: #64748b; font-size: 11px; font-weight: 700;
       display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
     }
     .nav-item.active { color: #1e3a8a; }
     .nav-icon { font-size: 18px; }
 
-    /* Coming Soon Box */
     .info-box {
-      background: white; border-radius: 14px; padding: 24px; text-align: center;
-      margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      background: white; border-radius: 14px; padding: 20px; margin-top: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
     }
-    .info-box h2 { color: #1e3a8a; margin-bottom: 8px; font-size: 19px; }
-    .info-box p { color: #475569; font-size: 14px; line-height: 1.5; }
+    .info-box h2 { color: #1e3a8a; margin-bottom: 10px; font-size: 18px; }
   </style>
 </head>
 <body>
 
   <header>
-    <h1>CB</h1>
-    <p>Centum Blueprint • Class 12 & 2nd PU</p>
+    <div class="logo-badge">CB</div>
+    <div>
+      <h1>CB</h1>
+      <p>Centum Blueprint • Class 12 & 2nd PU</p>
+    </div>
   </header>
 
   <!-- TAB 1: PDF VAULT -->
   <div id="section-notes">
     <div class="search-box">
-      <input type="text" id="search-input" placeholder="Search chapter (e.g., Electrostatics, Matrices)..." onkeyup="renderNotes()">
+      <input type="text" id="search-input" placeholder="Search chapter (e.g., Electrostatics, Mock Test)..." onkeyup="renderNotes()">
     </div>
 
     <div class="tabs">
@@ -132,125 +152,65 @@
     <div class="container" id="chapter-list"></div>
   </div>
 
-  <!-- TAB 2: VIDEOS (READY FOR YOUR 15+ LECTURES) -->
+  <!-- TAB 2: INTERACTIVE QUIZ ENGINE -->
+  <div id="section-quiz" class="container" style="display:none;">
+    <div id="quiz-menu"></div>
+    <div id="quiz-player" style="display:none;"></div>
+  </div>
+
+  <!-- TAB 3: VIDEOS -->
   <div id="section-videos" class="container" style="display:none;">
-    <div class="info-box">
+    <div class="info-box" style="text-align:center;">
       <h2>🎬 Video Lectures Coming Soon</h2>
-      <p>Structured chapter-wise Physics & Mathematics video classes from <b>Centum Blueprint</b> are currently in production and will unlock right here soon!</p>
+      <p style="color:#475569; font-size:14px; line-height:1.5;">Chapter-wise Physics & Mathematics video classes from <b>Centum Blueprint</b> will unlock right here once the first 15+ lectures are ready!</p>
     </div>
   </div>
 
-  <!-- TAB 3: ABOUT -->
-  <div id="section-about" class="container" style="display:none;">
-    <div class="info-box">
-      <h2>About CB (Centum Blueprint)</h2>
-      <p>Your dedicated companion for 2nd PU / Class 12 Board Theory, KCET shortcuts, and NEET numerical mastery.</p>
+  <!-- TAB 4: ADMIN DASHBOARD -->
+  <div id="section-admin" class="container" style="display:none;">
+    <!-- PIN Lock Screen -->
+    <div id="admin-lock" class="info-box" style="text-align:center;">
+      <h2>🔒 Educator Admin Login</h2>
+      <p style="color:#64748b; font-size:13px; margin-bottom:14px;">Enter your 4-digit Admin PIN to add PDFs or Quizzes (Default: 1234)</p>
+      <input type="password" id="admin-pin" class="admin-input" placeholder="Enter PIN (1234)" style="max-width:220px; text-align:center; font-size:18px; letter-spacing:4px;">
+      <br>
+      <button class="open-btn" onclick="unlockAdmin()">Unlock Dashboard</button>
     </div>
-  </div>
 
-  <!-- IN-APP PDF READER MODAL -->
-  <div id="pdf-modal">
-    <div class="pdf-topbar">
-      <button class="back-btn" onclick="closePdf()">← Back</button>
-      <span id="pdf-title">Chapter PDF</span>
-      <span style="width:50px;"></span>
-    </div>
-    <iframe id="pdf-frame" src=""></iframe>
-  </div>
+    <!-- Admin Panel -->
+    <div id="admin-panel" style="display:none;">
+      <div class="info-box">
+        <h2>➕ Add New Chapter PDF</h2>
+        <select id="new-subject" class="admin-select">
+          <option value="Physics">Physics</option>
+          <option value="Mathematics">Mathematics</option>
+        </select>
+        <select id="new-category" class="admin-select">
+          <option value="Theory">Board Theory</option>
+          <option value="KCET">KCET</option>
+          <option value="NEET">NEET</option>
+        </select>
+        <input type="text" id="new-title" class="admin-input" placeholder="Chapter Title (e.g., Ch 2: Current Electricity Notes)">
+        <input type="text" id="new-url" class="admin-input" placeholder="PDF Path or Link (e.g., pdfs/phy_ch2.pdf)">
+        <button class="open-btn green-btn" style="width:100%;" onclick="addPdfItem()">Add PDF to App</button>
+      </div>
 
-  <!-- BOTTOM NAVIGATION -->
-  <nav class="bottom-nav">
-    <button class="nav-item active" onclick="switchTab('notes', this)">
-      <span class="nav-icon">📚</span>
-      <span>PDF Vault</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('videos', this)">
-      <span class="nav-icon">▶️</span>
-      <span>Videos</span>
-    </button>
-    <button class="nav-item" onclick="switchTab('about', this)">
-      <span class="nav-icon">🎓</span>
-      <span>About CB</span>
-    </button>
-  </nav>
+      <div class="info-box">
+        <h2>📝 Add MCQ Question to Quiz</h2>
+        <input type="text" id="q-topic" class="admin-input" placeholder="Quiz Name (e.g., Electrostatics KCET Drill)">
+        <input type="text" id="q-text" class="admin-input" placeholder="Question text...">
+        <input type="text" id="q-opt0" class="admin-input" placeholder="Option A">
+        <input type="text" id="q-opt1" class="admin-input" placeholder="Option B">
+        <input type="text" id="q-opt2" class="admin-input" placeholder="Option C">
+        <input type="text" id="q-opt3" class="admin-input" placeholder="Option D">
+        <select id="q-ans" class="admin-select">
+          <option value="0">Correct Answer: Option A</option>
+          <option value="1">Correct Answer: Option B</option>
+          <option value="2">Correct Answer: Option C</option>
+          <option value="3">Correct Answer: Option D</option>
+        </select>
+        <button class="open-btn" style="width:100%;" onclick="addQuizQuestion()">Add Question</button>
+      </div>
 
-  <script>
-    // PUT YOUR PDF FILES INSIDE D:\CB_APP\pdfs\ AND UPDATE THE FILE NAMES BELOW
-    const notesData = [
-      { subject: "Physics", category: "KCET", title: "KCET Physics 60-Question Mock Test", pdfUrl: "pdfs/kcet_physics_mock1.pdf.pdf"},  
-      { subject: "Physics", category: "Theory", title: "Ch 1: Electric Charges & Fields", pdfUrl: "pdfs/phy_ch1_theory.pdf" },
-      { subject: "Physics", category: "KCET", title: "Ch 1: Electrostatics KCET Shortcuts", pdfUrl: "pdfs/phy_ch1_kcet.pdf" },
-      { subject: "Physics", category: "NEET", title: "Ch 2: Capacitance NEET PYQs", pdfUrl: "pdfs/phy_ch2_neet.pdf" },
-      { subject: "Mathematics", category: "Theory", title: "Ch 1: Relations & Functions Notes", pdfUrl: "pdfs/math_ch1_theory.pdf" },
-      { subject: "Mathematics", category: "KCET", title: "Ch 2: Inverse Trig KCET Tricks", pdfUrl: "pdfs/math_ch2_kcet.pdf" }
-    ];
-
-    let currentSubject = "Physics";
-    let currentCategory = "All";
-
-    function setSubject(subj, btn) {
-      currentSubject = subj;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderNotes();
-    }
-
-    function setCategory(cat, btn) {
-      currentCategory = cat;
-      document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      renderNotes();
-    }
-
-    function renderNotes() {
-      const list = document.getElementById('chapter-list');
-      const query = document.getElementById('search-input').value.toLowerCase();
-      list.innerHTML = "";
-
-      const filtered = notesData.filter(item =>
-        item.subject === currentSubject &&
-        (currentCategory === "All" || item.category === currentCategory) &&
-        item.title.toLowerCase().includes(query)
-      );
-
-      if (filtered.length === 0) {
-        list.innerHTML = "<p style='text-align:center; color:#64748b; margin-top:24px;'>No PDFs found matching your filter.</p>";
-        return;
-      }
-
-      filtered.forEach(item => {
-        list.innerHTML += `
-          <div class="card">
-            <div class="card-info">
-              <h3>${item.title}</h3>
-              <span class="badge ${item.category}">${item.category}</span>
-            </div>
-            <button class="open-btn" onclick="openPdf('${item.title}', '${item.pdfUrl}')">Open PDF</button>
-          </div>
-        `;
-      });
-    }
-
-    function openPdf(title, url) {
-      document.getElementById('pdf-title').innerText = title;
-      document.getElementById('pdf-frame').src = url;
-      document.getElementById('pdf-modal').style.display = 'flex';
-    }
-
-    function closePdf() {
-      document.getElementById('pdf-modal').style.display = 'none';
-      document.getElementById('pdf-frame').src = '';
-    }
-
-    function switchTab(tab, btn) {
-      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('section-notes').style.display = tab === 'notes' ? 'block' : 'none';
-      document.getElementById('section-videos').style.display = tab === 'videos' ? 'block' : 'none';
-      document.getElementById('section-about').style.display = tab === 'about' ? 'block' : 'none';
-    }
-
-renderNotes();
-  </script>
-</body>
-</html>
+      <div class="info-box">
+        <h2>💾 Sync Permanently to GitHub</h2>
